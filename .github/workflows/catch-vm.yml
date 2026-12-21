@@ -9,8 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q oci-cli
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - run: pip install -q oci-cli==3.99.0
       - id: go
         env:
           OCI_USER: ${{ secrets.OCI_USER }}
