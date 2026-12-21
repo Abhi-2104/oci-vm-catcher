@@ -18,4 +18,4 @@ else
   msg="Last 24h: $runs runs, $tries tries, $cap capacity errors, $((tries-cap)) other errors, $rl rate-limit stops. Cron: $alive. No VM yet."
 fi
 echo "$msg"
-curl -fsS -H "Title: OCI VM catcher daily" -H "Email: $NOTIFY_EMAIL" -d "$msg" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null && echo sent
+python3 mail.py "OCI VM catcher daily" "$msg"
