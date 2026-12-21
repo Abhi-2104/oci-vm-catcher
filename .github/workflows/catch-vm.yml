@@ -27,8 +27,12 @@ jobs:
           bash launch.sh
           echo "rc=$?" >> "$GITHUB_OUTPUT"
       - if: steps.go.outputs.rc == '10'
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
         run: |
+          curl -fsS -H "Title: VM CAUGHT on Oracle" -H "Email: $NOTIFY_EMAIL" -d "Instance halfspace was created. Get the public IP in the OCI console, then tell Claude." "https://ntfy.sh/$NTFY_TOPIC" || true
           gh issue create -R "$GITHUB_REPOSITORY" -t "VM caught - check Oracle console" \
             -b "Instance 'halfspace' exists. Cron disabled. Grab the public IP in the OCI console."
           gh workflow disable catch-vm.yml -R "$GITHUB_REPOSITORY"
