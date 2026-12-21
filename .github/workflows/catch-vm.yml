@@ -1,0 +1,34 @@
+name: catch-vm
+on:
+  schedule: [{ cron: '*/10 * * * *' }]   # GitHub may delay runs a few minutes
+  workflow_dispatch:
+concurrency: { group: catch-vm, cancel-in-progress: false }
+permissions: { actions: write, issues: write, contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q oci-cli
+      - id: go
+        env:
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_API_KEY: ${{ secrets.OCI_API_KEY }}
+          OCI_AD: ${{ secrets.OCI_AD }}
+          OCI_SUBNET: ${{ secrets.OCI_SUBNET }}
+          OCI_IMAGE: ${{ secrets.OCI_IMAGE }}
+          SSH_PUBKEY: ${{ secrets.SSH_PUBKEY }}
+        run: |
+          set +e
+          bash launch.sh
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - if: steps.go.outputs.rc == '10'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh issue create -R "$GITHUB_REPOSITORY" -t "VM caught - check Oracle console" \
+            -b "Instance 'halfspace' exists. Cron disabled. Grab the public IP in the OCI console."
+          gh workflow disable catch-vm.yml -R "$GITHUB_REPOSITORY"
