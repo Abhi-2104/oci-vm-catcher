@@ -29,14 +29,18 @@ health = "OK" if len(runs) >= 0.5 * expected else "BEHIND (GitHub is skipping sc
 verdict = "VM CAUGHT / cron paused - check the Oracle console" if caught else "No VM yet - still hunting"
 last_s = fmt(datetime.fromisoformat(last.replace("Z", "+00:00"))) if last else "n/a"
 
-rows = [("Runs (cron sessions)", f"{len(runs)} of ~{expected} expected"), ("Launch tries", tries),
-        *[(f"  {k}", v) for k, v in shape.items()], *[(f"  Error: {k}", v) for k, v in errs.items()],
-        ("Rate-limit stops", rl), ("Last run", last_s), ("Cron health", health)]
-text = f"{verdict}\nLast 24h\n" + "\n".join(f"- {k}: {v}" for k, v in rows) + f"\n\nRuns: {URL}"
-tr = "".join(f'<tr><td style="padding:6px 12px;color:#555">{k}</td><td style="padding:6px 12px;text-align:right"><b>{v}</b></td></tr>' for k, v in rows)
-color = "#2e7d32" if caught else "#b26a00"
-html = f'''<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
-<div style="background:{color};color:#fff;padding:14px 16px;border-radius:8px 8px 0 0"><div style="font-size:12px;opacity:.85">OCI VM catcher - daily report</div><div style="font-size:18px"><b>{verdict}</b></div></div>
-<table style="width:100%;border-collapse:collapse;border:1px solid #ddd;border-top:0">{tr}</table>
-<p style="font-size:13px;margin:14px 0"><a href="{URL}">View runs and logs on GitHub</a></p></div>'''
-send(f"[OCI catcher] {'CAUGHT' if caught else 'no VM yet'} - {tries} tries in 24h", text, html)
+cap = errs.get("Out of host capacity.", 0)
+h = "cron OK" if health == "OK" else "cron BEHIND"
+headline = f"VM CAUGHT - check Oracle console" if caught else f"No VM yet - {tries} tries, 0 caught"
+sub = f"{len(runs)} runs | {cap} capacity errors | {rl} rate-limit stops | {h} | last run {last_s}"
+rows = [("Runs", f"{len(runs)} / ~{expected}"), ("Tries", tries), *[(k, v) for k, v in shape.items()],
+        ("Capacity errors", cap), ("Other errors", tries - cap), ("Rate-limit stops", rl),
+        ("Last run", last_s), ("Cron", health)]
+text = f"{headline}\n{sub}\n\n" + "\n".join(f"{k}: {v}" for k, v in rows) + f"\n\n{URL}"
+tr = "".join(f'<tr><td style="padding:3px 16px 3px 0;color:#666">{k}</td><td><b>{v}</b></td></tr>' for k, v in rows)
+html = f'''<div style="display:none;max-height:0;overflow:hidden">{sub}</div>
+<div style="font-family:Arial,sans-serif;font-size:15px;border-left:4px solid {'#2e7d32' if caught else '#b26a00'};padding-left:12px">
+<div style="font-size:18px"><b>{headline}</b></div><div style="color:#666;margin:4px 0 12px">last 24 hours</div>
+<table style="border-collapse:collapse">{tr}</table>
+<p style="margin-top:12px"><a href="{URL}">Open runs on GitHub</a></p></div>'''
+send(f"{'CAUGHT' if caught else 'No VM yet'} | {tries} tries/24h | {h}", text, html)
