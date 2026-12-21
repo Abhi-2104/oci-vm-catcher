@@ -7,7 +7,7 @@ permissions: { actions: write, issues: write, contents: read }
 jobs:
   try:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -41,5 +41,5 @@ jobs:
       - if: always() && steps.go.outputs.rc != '10'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          sleep 300
+          sleep 60
           gh workflow run catch-vm.yml -R "$GITHUB_REPOSITORY"

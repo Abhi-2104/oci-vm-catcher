@@ -3,7 +3,7 @@
 # Config comes from env (GitHub secrets). Never prints OCIDs or the raw API response.
 set -uo pipefail
 export SUPPRESS_LABEL_WARNING=True
-ROUNDS=${ROUNDS:-3}; PAUSE=${PAUSE:-60}
+ROUNDS=${ROUNDS:-3}; PAUSE=${PAUSE:-90}
 SHAPES=${SHAPES:-'{"ocpus":1,"memoryInGBs":6} {"ocpus":2,"memoryInGBs":12}'}
 
 mkdir -p ~/.oci && chmod 700 ~/.oci
@@ -25,6 +25,7 @@ d=json.load(sys.stdin).get("data",[]) if sys.stdin.readable() else []
 print(sum(1 for i in d if i["lifecycle-state"] not in ("TERMINATED","TERMINATING")))' 2>/dev/null || echo 0)
 if [ "${have:-0}" -gt 0 ]; then echo "instance already exists"; exit 10; fi
 
+sleep 20   # let the list call above clear Oracle's per-tenancy rate limit
 for ((r=1; r<=ROUNDS; r++)); do
   for cfg in $SHAPES; do
     out=$(oci compute instance launch -c "$OCI_TENANCY" --availability-domain "$OCI_AD" \
@@ -34,7 +35,7 @@ for ((r=1; r<=ROUNDS; r++)); do
     if grep -q '"lifecycle-state"' <<<"$out"; then echo "SUCCESS $cfg"; exit 10; fi
     echo "$(date -u +%T) $cfg: $(grep -E '"code"|"message"' <<<"$out" | tr -s ' ' | tr '\n' ' ' | cut -c1-120)"
     grep -qiE 'TooManyRequests|"status": 429' <<<"$out" && { echo "rate limited, stopping this run"; exit 0; }
+    sleep "$PAUSE"   # Oracle throttles per tenancy: space every attempt, as the laptop loop did (120s)
   done
-  [ "$r" -lt "$ROUNDS" ] && sleep "$PAUSE"
 done
 exit 0
