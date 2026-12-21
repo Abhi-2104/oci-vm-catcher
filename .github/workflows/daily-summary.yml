@@ -14,4 +14,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
-        run: bash summary.sh
+        run: python3 summary.py
